@@ -1,40 +1,55 @@
-import { NextResponse } from "next/server";
-import { Resend } from "resend";
+import { createHash } from "node:crypto"
+import { validate } from "../../validate"
 
-export async function POST(request: Request) {
-  try {
-    const data = await request.json();
-    const required = ["empresa", "cnpj", "responsavel", "cargo", "email", "whatsapp", "contratos", "notas"];
-    if (required.some((field) => !data[field])) return NextResponse.json({ error: "Campos obrigatórios ausentes." }, { status: 400 });
-
-    const apiKey = process.env.RESEND_API_KEY;
-    const to = process.env.LEADS_EMAIL;
-    const from = process.env.FROM_EMAIL || "RecebeGov <onboarding@resend.dev>";
-    if (!apiKey || !to) return NextResponse.json({ error: "Integração de e-mail não configurada." }, { status: 503 });
-
-    const resend = new Resend(apiKey);
-    await resend.emails.send({
-      from,
-      to,
-      replyTo: data.email,
-      subject: `Novo candidato ao piloto RecebeGov: ${data.empresa}`,
-      html: `<h2>Nova inscrição no programa piloto</h2>
-        <p><b>Empresa:</b> ${escapeHtml(data.empresa)}</p>
-        <p><b>CNPJ:</b> ${escapeHtml(data.cnpj)}</p>
-        <p><b>Responsável:</b> ${escapeHtml(data.responsavel)}</p>
-        <p><b>Cargo:</b> ${escapeHtml(data.cargo)}</p>
-        <p><b>E-mail:</b> ${escapeHtml(data.email)}</p>
-        <p><b>WhatsApp:</b> ${escapeHtml(data.whatsapp)}</p>
-        <p><b>Contratos federais:</b> ${escapeHtml(data.contratos)}</p>
-        <p><b>Notas por mês:</b> ${escapeHtml(data.notas)}</p>
-        <p><b>Principal dificuldade:</b><br>${escapeHtml(data.dificuldade || "Não informada")}</p>`
-    });
-    return NextResponse.json({ ok: true });
-  } catch {
-    return NextResponse.json({ error: "Erro interno." }, { status: 500 });
-  }
+const attempts = new Map<string, number[]>()
+function limited(ip: string) {
+  const now = Date.now()
+  const recent = (attempts.get(ip) || []).filter(time => now - time < 60000)
+  if (recent.length >= 5) return true
+  if (attempts.size >= 10000) attempts.delete(attempts.keys().next().value!)
+  attempts.set(ip, [...recent, now])
+  return false
 }
 
-function escapeHtml(value: unknown) {
-  return String(value).replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#039;", '"': "&quot;" }[char] || char));
+export async function POST(request: Request) {
+  const fail = (status: number) => Response.json({ok:false}, {status})
+  if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return fail(415)
+  if (request.headers.get("sec-fetch-site") === "cross-site") return fail(403)
+  const ip = request.headers.get("x-vercel-forwarded-for") || request.headers.get("x-real-ip") || "local"
+  if (limited(ip)) return fail(429)
+  const reader = request.body?.getReader()
+  if (!reader) return fail(400)
+  let data
+  try {
+    const chunks = []
+    let size = 0
+    while (true) {
+      const {done, value} = await reader.read()
+      if (done) break
+      size += value.length
+      if (size > 16384) { await reader.cancel(); return fail(413) }
+      chunks.push(value)
+    }
+    data = JSON.parse(Buffer.concat(chunks).toString())
+  } catch { return fail(400) }
+  if (validate(data)) return fail(400)
+  const { RESEND_API_KEY: key, LEADS_EMAIL: to, FROM_EMAIL: from } = process.env
+  if (!key || !to || !from) return fail(503)
+  const labels = {empresa:"Empresa",cnpj:"CNPJ",responsavel:"Responsável",cargo:"Cargo",email:"E-mail",
+    whatsapp:"WhatsApp",contratos:"Contratos federais",notas:"Notas por mês",dificuldade:"Dificuldade"}
+  const fields = Object.entries(labels).map(([name,label]) => {
+    const value = typeof data[name] === "string" ? data[name].trim() : ""
+    return label + ": " + (value || "Não informada")
+  })
+  const body = JSON.stringify({from,to,reply_to:data.email.trim(),subject:"RecebeGov | Nova candidatura ao piloto",
+    text:[...fields,"Consentimento para contato sobre o piloto confirmado.","Situação inicial: aguardando análise."].join("\n")})
+  try {
+    const result = await fetch("https://api.resend.com/emails", {
+      method:"POST", body, signal:AbortSignal.timeout(10000),
+      headers:{"Content-Type":"application/json",Authorization:"Bearer " + key,
+        "Idempotency-Key":createHash("sha256").update(body).digest("hex")}
+    })
+    if (!result.ok || !(await result.json()).id) return fail(502)
+    return Response.json({ok:true})
+  } catch { return fail(502) }
 }

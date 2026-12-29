@@ -1,11 +1,12 @@
 "use client";
 
+import { validate } from "./validate";
 import Image from "next/image";
 import { useState } from "react";
 import {
   ArrowRight, BadgeCheck, BarChart3, Building2, Check, ChevronDown,
   CircleDollarSign, Clock3, FileSearch, Landmark, LayoutDashboard,
-  Menu, Play, Search, ShieldCheck, Sparkles, X
+  Menu, Search as SearchIcon, Search, ShieldCheck, Sparkles, X
 } from "lucide-react";
 
 const benefits = [
@@ -30,14 +31,19 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
 
+  const [message,setMessage] = useState("");
   async function submitLead(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus("sending");
     const form = event.currentTarget;
     const data = Object.fromEntries(new FormData(form).entries());
+    const error = validate(data);
+    if (error) { setMessage(error); setStatus("error"); return; }
+    setMessage("Não foi possível confirmar o envio. Seus dados continuam aqui. Tente novamente em alguns minutos.");
     try {
       const response = await fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
-      if (!response.ok) throw new Error();
+      if (response.status === 429) setMessage("Muitas tentativas. Aguarde um minuto e tente novamente.");
+      if (!response.ok || !(await response.json()).ok) throw new Error();
       form.reset();
       setStatus("success");
     } catch {
@@ -71,7 +77,7 @@ export default function Home() {
           <p className="lead">Cadastre o CNPJ. O RecebeGov localiza os contratos federais vinculados à sua empresa e organiza notas, pagamentos e indicadores em um único lugar.</p>
           <div className="hero-actions">
             <a className="button" href="#piloto">Quero participar <ArrowRight size={18}/></a>
-            <a className="button ghost" href="#demonstracao"><Play size={17} fill="currentColor"/> Ver demonstração</a>
+            <a className="button ghost" href="#demonstracao"><SearchIcon size={17} /> Ver demonstração</a>
           </div>
           <div className="trust-row">
             <span><Check size={16}/> Sem instalação</span>
@@ -81,7 +87,7 @@ export default function Home() {
         </div>
         <div className="hero-visual">
           <div className="glow"></div>
-          <Image src="/dashboard-recebimentos.png" alt="Dashboard do RecebeGov com indicadores de recebimentos" width={1500} height={670} priority />
+          <Image src="/dashboard-recebimentos.png" alt="Dashboard do RecebeGov com indicadores de recebimentos" width={1902} height={846} priority />
           <div className="floating-card"><BadgeCheck size={20}/><span><b>Busca automática</b><small>Contratos pelo CNPJ</small></span></div>
         </div>
       </section>
@@ -125,22 +131,15 @@ export default function Home() {
         <div className="benefit-grid">{benefits.map(({icon:Icon,title,text}) => <article className="benefit" key={title}><span><Icon/></span><h3>{title}</h3><p>{text}</p></article>)}</div>
       </section>
 
-      <section className="section video-section" id="demonstracao">
-        <div className="section-heading centered"><span className="kicker">Veja o produto em ação</span><h2>Entenda o RecebeGov em menos de 2 minutos</h2><p>Substitua o endereço abaixo pelo vídeo final publicado no YouTube ou Vimeo.</p></div>
-        <div className="video-frame">
-          <iframe src="https://www.youtube-nocookie.com/embed/VIDEO_ID" title="Demonstração do RecebeGov" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen></iframe>
-          <div className="video-placeholder"><span><Play fill="currentColor"/></span><b>Vídeo de demonstração</b><small>Troque VIDEO_ID em app/page.tsx pelo código do seu vídeo</small></div>
-        </div>
-      </section>
-
-      <section className="section showcase">
+      <section className="section showcase" id="demonstracao">
+        <div className="section-heading centered"><span className="kicker">Demonstração</span><h2>Compare o que foi emitido com o que já entrou em caixa</h2></div>
         <div className="showcase-row">
           <div><span className="kicker">Dashboard de recebimentos</span><h2>Saiba quanto recebeu e acompanhe a evolução mensal</h2><p>Visualize o total recebido, ordens bancárias, notas de pagamento e a distribuição dos valores ao longo do tempo.</p><ul><li><Check/> Indicadores consolidados</li><li><Check/> Evolução mensal dos recebimentos</li><li><Check/> Consulta por contrato e unidade</li></ul></div>
-          <Image src="/dashboard-recebimentos.png" alt="Dashboard de recebimentos do RecebeGov" width={1500} height={670}/>
+          <a className="zoom" href="/dashboard-recebimentos.png" target="_blank" rel="noopener"><Image src="/dashboard-recebimentos.png" alt="Dashboard de recebimentos do RecebeGov" width={1902} height={846}/><span>Ampliar painel em nova aba ↗</span></a>
         </div>
         <div className="showcase-row reverse">
           <div><span className="kicker">Dashboard de emissões</span><h2>Acompanhe o faturamento dos contratos</h2><p>Analise valores emitidos, médias mensais e histórico de registros para apoiar o planejamento financeiro.</p><ul><li><Check/> Visão consolidada do período</li><li><Check/> Filtros para análises específicas</li><li><Check/> Comparação entre emissões e recebimentos</li></ul></div>
-          <Image src="/dashboard-emissoes.png" alt="Dashboard de emissões do RecebeGov" width={1500} height={670}/>
+          <a className="zoom" href="/dashboard-emissoes.png" target="_blank" rel="noopener"><Image src="/dashboard-emissoes.png" alt="Dashboard de emissões do RecebeGov" width={1887} height={812}/><span>Ampliar painel em nova aba ↗</span></a>
         </div>
       </section>
 
@@ -153,28 +152,29 @@ export default function Home() {
             <li><Check/> Acesso gratuito durante o piloto</li>
             <li><Check/> Implantação e apoio direto da equipe</li>
             <li><Check/> Canal aberto para sugestões</li>
-            <li><Check/> Influência no roadmap do produto</li>
-            <li><Check/> Condições especiais no lançamento</li>
+            <li><Check/> Avalie os dados e relate inconsistências</li>
+            <li><Check/> Responda às avaliações e participe das reuniões combinadas</li>
           </ul>
-          <div className="ideal"><b>Perfil ideal</b><p>Empresas com contratos federais ativos, múltiplas unidades atendidas ou volume relevante de notas mensais.</p></div>
+          <div className="ideal"><b>Antes de se inscrever</b><p>O piloto atende apenas empresas com contratos federais ativos. A equipe avalia cada perfil. A inscrição não garante vaga e não há contratação automática. As funções podem mudar durante os testes. Confirme valores nas fontes oficiais.</p></div>
         </div>
-        <form className="lead-form" onSubmit={submitLead}>
-          <div className="form-heading"><h3>Solicite participação</h3><p>Conte um pouco sobre sua empresa. A equipe entrará em contato para apresentar os próximos passos.</p></div>
+        <form className="lead-form" method="post" onSubmit={submitLead} onChange={() => { if (status !== "sending") setStatus("idle"); }}>
+          <input hidden tabIndex={-1} autoComplete="off" name="website"/>
+          <div className="form-heading"><h3>Solicite participação</h3><p>Conte um pouco sobre sua empresa. Entraremos em contato com as empresas selecionadas.</p></div>
           <div className="form-grid">
             <label>Nome da empresa<input name="empresa" required placeholder="Razão social ou nome fantasia"/></label>
-            <label>CNPJ<input name="cnpj" required placeholder="00.000.000/0000-00"/></label>
+            <label>CNPJ<input name="cnpj" maxLength={18} required placeholder="00.000.000/0000-00"/></label>
             <label>Nome do responsável<input name="responsavel" required placeholder="Seu nome"/></label>
             <label>Cargo<input name="cargo" required placeholder="Ex.: Financeiro, Diretor"/></label>
             <label>E-mail corporativo<input type="email" name="email" required placeholder="nome@empresa.com.br"/></label>
-            <label>WhatsApp<input name="whatsapp" required placeholder="(00) 00000-0000"/></label>
+            <label>WhatsApp<input type="tel" name="whatsapp" maxLength={22} required placeholder="(00) 00000-0000"/></label>
             <label>Contratos federais ativos<select name="contratos" required defaultValue=""><option value="" disabled>Selecione</option><option>1 a 3</option><option>4 a 10</option><option>11 a 30</option><option>Mais de 30</option></select></label>
             <label>Notas emitidas por mês<select name="notas" required defaultValue=""><option value="" disabled>Selecione</option><option>Até 10</option><option>11 a 30</option><option>31 a 100</option><option>Mais de 100</option></select></label>
-            <label className="full">Principal dificuldade<textarea name="dificuldade" rows={4} placeholder="Como sua empresa acompanha os pagamentos atualmente?"></textarea></label>
+            <label className="full">Principal dificuldade (opcional)<textarea maxLength={1000} name="dificuldade" rows={4} placeholder="Como sua empresa acompanha os pagamentos atualmente?"></textarea></label>
           </div>
-          <label className="consent"><input type="checkbox" name="consentimento" required/><span>Autorizo o contato da Gestão Maker sobre o programa piloto e concordo com o tratamento dos dados para esta finalidade.</span></label>
+          <label className="consent"><input type="checkbox" name="consentimento" required/><span>Autorizo o contato da Gestão Maker sobre o programa piloto e concordo com o tratamento dos dados para esta finalidade. Li a <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
           <button className="button submit" disabled={status === "sending"}>{status === "sending" ? "Enviando..." : "Quero participar do piloto"}<ArrowRight/></button>
-          {status === "success" && <p className="form-message success">Inscrição enviada. A equipe entrará em contato.</p>}
-          {status === "error" && <p className="form-message error">Não foi possível enviar. Verifique as variáveis do Resend no Vercel.</p>}
+          {status === "success" && <p role="status" className="form-message success">Inscrição enviada! A equipe analisará seu perfil e entrará em contato com as empresas selecionadas.</p>}
+          {status === "error" && <p role="status" className="form-message error">{message}</p>}
         </form>
       </section>
 
@@ -189,10 +189,11 @@ export default function Home() {
         <div className="footer-main">
           <div><a className="brand light-brand" href="#inicio"><span className="brand-mark"><Landmark size={21}/></span><span>Recebe<span>Gov</span></span></a><p>Gestão de recebíveis para empresas fornecedoras do Governo Federal.</p></div>
           <div><b>Navegação</b><a href="#como-funciona">Como funciona</a><a href="#beneficios">Benefícios</a><a href="#demonstracao">Demonstração</a><a href="#piloto">Programa piloto</a></div>
-          <div><b>Responsável</b><span>Gestão Maker Soluções e Negócios</span><span>CNPJ 51.719.861/0001-65</span></div>
+          <div><b>Responsável</b><span>Gestão Maker Soluções e Negócios</span><span>CNPJ 51.719.861/0001-65</span><a href="/privacidade">Política de Privacidade</a></div>
         </div>
         <div className="footer-bottom"><span>© {new Date().getFullYear()} Gestão Maker Soluções e Negócios. Todos os direitos reservados.</span><span>O RecebeGov é uma plataforma privada e não possui vínculo institucional com órgãos da Administração Pública.</span></div>
       </footer>
     </main>
   );
 }
+
