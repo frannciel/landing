@@ -1,7 +1,8 @@
+import Contato from "../Contato"
+
 export const metadata = { title: "Termos de Uso | RecebeGov", description: "Condições de acesso ao RecebeGov e de participação no programa piloto." }
 
 export default function Terms() {
-  const contact = process.env.PRIVACY_EMAIL
   return <main className="privacy terms" id="inicio">
     <a href="/">← Voltar ao RecebeGov</a>
     <h1>Termos de Uso do RecebeGov</h1>
@@ -217,7 +218,7 @@ export default function Terms() {
     <h2 id="secao-18">18. Contato e atendimento</h2>
     <p>Em caso de dúvidas, solicitações, sugestões ou esclarecimentos relacionados a estes Termos de Uso, à utilização da plataforma ou ao programa piloto, o usuário poderá entrar em contato pelos canais oficiais do RecebeGov.</p>
     <address>Gestão Maker Soluções e Negócios<br/>CNPJ 51.719.861/0001-65<br/>
-      {contact ? <a href={"mailto:" + contact}>{contact}</a> : <a href="/privacidade">Consulte as orientações de contato na Política de Privacidade</a>}
+      <Contato/>
     </address>
     <a href="#inicio">Voltar ao início ↑</a>
   </main>

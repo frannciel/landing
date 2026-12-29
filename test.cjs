@@ -20,6 +20,7 @@ async function test(){
   assert.equal(await send(),502)
   let key
   global.fetch = async (_,options) => {
+    assert.equal(JSON.parse(options.body).to, "to@example.org")
     assert.match(JSON.parse(options.body).text, /v1\.0 aceitos/)
     const current = options.headers["Idempotency-Key"]
     assert.ok(current)
