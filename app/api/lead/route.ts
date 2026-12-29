@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     return label + ": " + (value || "Não informada")
   })
   const body = JSON.stringify({from,to,reply_to:data.email.trim(),subject:"RecebeGov | Nova candidatura ao piloto",
-    text:[...fields,"Consentimento para contato sobre o piloto confirmado.","Situação inicial: aguardando análise."].join("\n")})
+    text:[...fields,"Termos de Uso do RecebeGov v1.0 aceitos.","Autorização para análise da inscrição e contato sobre o piloto confirmada.","Situação inicial: aguardando análise."].join("\n")})
   try {
     const result = await fetch("https://api.resend.com/emails", {
       method:"POST", body, signal:AbortSignal.timeout(10000),
