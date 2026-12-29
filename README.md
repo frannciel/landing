@@ -1,57 +1,17 @@
-# RecebeGov Landing Page
+# RecebeGov
 
-Landing page responsiva em Next.js para recrutamento de empresas para o programa piloto do RecebeGov.
+Use Node 22 ou 24. Execute npm ci e npm run dev. Para validar, use npm test e npm run build.
 
-## Executar localmente
+## Ativar a captação
 
-```bash
-npm install
-npm run dev
-```
+Copie .env.example para .env.local para testes. Na Vercel, em Settings > Environment Variables, configure no ambiente desejado e faça um novo deploy.
 
-Acesse `http://localhost:3000`.
+- RESEND_API_KEY é a chave privada de envio do Resend.
+- FROM_EMAIL é o remetente do domínio verificado no Resend.
+- LEADS_EMAIL é a caixa que receberá as candidaturas.
+- PRIVACY_EMAIL é o canal público de privacidade. Confirme o texto, o prazo de retenção e o canal antes da campanha.
+- SITE_URL é a URL pública completa com https.
 
-## Configurar o formulário
+Nunca versione credenciais. Use caixa de teste em Preview. Envie uma candidatura autorizada e confira o evento de entrega no Resend e a mensagem na caixa. A API confirma a aceitação pelo provedor. A caixa de entrada registra data e conteúdo. Use marcadores para controlar o andamento. Não há banco de dados. O provedor recebe uma chave de idempotência para solicitações iguais. O limite de cinco tentativas por minuto vale por IP e instância. Configure também limitação distribuída no firewall da Vercel para POST /api/lead antes de campanhas.
 
-O formulário envia os leads por e-mail usando Resend.
-
-1. Crie uma conta em `resend.com`.
-2. Valide o domínio que enviará os e-mails, ou use `onboarding@resend.dev` durante os testes.
-3. Copie `.env.example` para `.env.local`.
-4. Preencha:
-   - `RESEND_API_KEY`
-   - `LEADS_EMAIL`
-   - `FROM_EMAIL`
-5. No Vercel, adicione as mesmas variáveis em **Settings > Environment Variables**.
-
-## Adicionar o vídeo
-
-Abra `app/page.tsx`, localize `VIDEO_ID` e substitua pelo ID do vídeo do YouTube.
-
-Exemplo: se o endereço for `https://www.youtube.com/watch?v=abc123`, use `abc123`.
-
-## Publicar no GitHub e Vercel
-
-```bash
-git init
-git add .
-git commit -m "Landing page RecebeGov"
-git branch -M main
-git remote add origin URL_DO_SEU_REPOSITORIO
-git push -u origin main
-```
-
-No Vercel:
-
-1. Clique em **Add New > Project**.
-2. Importe o repositório do GitHub.
-3. Adicione as variáveis de ambiente.
-4. Clique em **Deploy**.
-
-## Personalizações recomendadas antes da publicação
-
-- Substituir `https://recebegov.vercel.app` em `app/layout.tsx` pelo domínio final.
-- Informar o ID do vídeo.
-- Configurar o Resend.
-- Criar páginas próprias de Política de Privacidade e Termos de Uso antes de iniciar campanhas públicas.
-- Revisar a redação com base no comportamento real da busca de dados e nas fontes utilizadas pelo produto.
+Os dois painéis em public são ampliáveis. Para demonstrar a lista de contratos e o detalhamento, inclua capturas reais sem dados sensíveis.
