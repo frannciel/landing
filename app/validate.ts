@@ -15,6 +15,7 @@ export function validate(input: unknown) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return "Dados inválidos."
   const raw = input as Record<string, unknown>
   const field = (key: string) => typeof raw[key] === "string" ? raw[key].trim() : ""
+  if (raw.termos !== "1.0") return "Confirme o aceite dos Termos de Uso."
   if (raw.website || raw.consentimento !== "on") return "Confirme a autorização de contato."
   for (const [key, label] of Object.entries({empresa:"a empresa", responsavel:"o responsável", cargo:"o cargo"})) {
     if (!field(key) || field(key).length > 150 || /[\r\n]/.test(field(key))) return "Informe " + label + " em até 150 caracteres."

@@ -6,3 +6,14 @@
 .privacy h2{margin-top:32px;font-size:22px}
 :focus-visible{outline:3px solid #d68a00;outline-offset:3px}
 section[id]{scroll-margin-top:80px}
+
+.terms p,.terms address{margin:1em 0;overflow-wrap:anywhere}
+.terms ul,.terms ol{padding-left:1.5em}
+.terms li{margin:.4em 0}
+.terms h3{margin-top:1.4em}
+.terms details{background:#eff6ff;border-radius:12px;padding:16px 20px}
+.terms summary{cursor:pointer;font-weight:700}
+.terms strong{display:block;border-left:3px solid #1265b4;padding-left:16px}
+.lead-form .consent,.lead-form .pilot-note{font-size:14px;line-height:1.5;color:#425671}
+.lead-form .consent input{flex:none;width:18px;height:18px;accent-color:#1256a0}
+.pilot-note{margin:0 0 18px}

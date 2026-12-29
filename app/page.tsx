@@ -171,7 +171,15 @@ export default function Home() {
             <label>Notas emitidas por mês<select name="notas" required defaultValue=""><option value="" disabled>Selecione</option><option>Até 10</option><option>11 a 30</option><option>31 a 100</option><option>Mais de 100</option></select></label>
             <label className="full">Principal dificuldade (opcional)<textarea maxLength={1000} name="dificuldade" rows={4} placeholder="Como sua empresa acompanha os pagamentos atualmente?"></textarea></label>
           </div>
-          <label className="consent"><input type="checkbox" name="consentimento" required/><span>Autorizo o contato da Gestão Maker sobre o programa piloto e concordo com o tratamento dos dados para esta finalidade. Li a <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
+          <label className="consent">
+            <input type="checkbox" name="termos" value="1.0" required/>
+            <span>Declaro que li e concordo com os <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a> do RecebeGov e estou ciente das condições de participação no programa piloto.</span>
+          </label>
+          <label className="consent">
+            <input type="checkbox" name="consentimento" required/>
+            <span>Autorizo a Gestão Maker Soluções e Negócios a utilizar os dados fornecidos para analisar minha inscrição e entrar em contato sobre o programa piloto, conforme a <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</span>
+          </label>
+          <p className="pilot-note">A inscrição é gratuita e não implica contratação, cobrança ou garantia de seleção.</p>
           <button className="button submit" disabled={status === "sending"}>{status === "sending" ? "Enviando..." : "Quero participar do piloto"}<ArrowRight/></button>
           {status === "success" && <p role="status" className="form-message success">Inscrição enviada! A equipe analisará seu perfil e entrará em contato com as empresas selecionadas.</p>}
           {status === "error" && <p role="status" className="form-message error">{message}</p>}
@@ -189,7 +197,7 @@ export default function Home() {
         <div className="footer-main">
           <div><a className="brand light-brand" href="#inicio"><span className="brand-mark"><Landmark size={21}/></span><span>Recebe<span>Gov</span></span></a><p>Gestão de recebíveis para empresas fornecedoras do Governo Federal.</p></div>
           <div><b>Navegação</b><a href="#como-funciona">Como funciona</a><a href="#beneficios">Benefícios</a><a href="#demonstracao">Demonstração</a><a href="#piloto">Programa piloto</a></div>
-          <div><b>Responsável</b><span>Gestão Maker Soluções e Negócios</span><span>CNPJ 51.719.861/0001-65</span><a href="/privacidade">Política de Privacidade</a></div>
+          <div><b>Responsável</b><span>Gestão Maker Soluções e Negócios</span><span>CNPJ 51.719.861/0001-65</span><a href="/termos">Termos de Uso</a><a href="/privacidade">Política de Privacidade</a></div>
         </div>
         <div className="footer-bottom"><span>© {new Date().getFullYear()} Gestão Maker Soluções e Negócios. Todos os direitos reservados.</span><span>O RecebeGov é uma plataforma privada e não possui vínculo institucional com órgãos da Administração Pública.</span></div>
       </footer>
