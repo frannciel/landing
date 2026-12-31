@@ -46,7 +46,8 @@ async function test(){
   assert.match(client.html,/Lima &amp; Filhos/)
   for(const body of [client.text,client.html]){
     assert.match(body,/acesso está em análise/)
-    assert.match(body,/fase beta/)
+    assert.doesNotMatch(body,/fase beta|O que acontece agora/)
+    assert.match(body,/acesso antecipado e gratuito à plataforma/)
     assert.doesNotMatch(body,/programa piloto|30 dias|Relato privado/i)
     for(const value of [lead.cnpj,lead.whatsapp,team.to]) assert.ok(!body.includes(value))
   }
