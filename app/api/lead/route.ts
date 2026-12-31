@@ -1,3 +1,4 @@
+import { confirmation } from "./confirmation"
 import { createHash } from "node:crypto"
 import { validate } from "../../validate"
 
@@ -41,15 +42,22 @@ export async function POST(request: Request) {
     const value = typeof data[name] === "string" ? data[name].trim() : ""
     return label + ": " + (value || "Não informada")
   })
-  const body = JSON.stringify({from,to,reply_to:data.email.trim(),subject:"RecebeGov | Nova candidatura ao piloto",
-    text:[...fields,"Termos de Uso do RecebeGov v1.0 aceitos.","Autorização para análise da inscrição e contato sobre o piloto confirmada.","Situação inicial: aguardando análise."].join("\n")})
+  const email = data.email.trim()
+  const internal = {from,to,reply_to:email,subject:"RecebeGov | Nova candidatura ao pré-lançamento",
+    text:[...fields,"Termos de Uso do RecebeGov v1.0 aceitos.","Autorização para análise da inscrição e contato sobre o pré-lançamento confirmada.","Situação inicial: aguardando análise."].join("\n")}
+  const body = JSON.stringify([
+    internal,
+    {from, to:email, ...confirmation(data.responsavel.trim(), data.empresa.trim())}
+  ])
   try {
-    const result = await fetch("https://api.resend.com/emails", {
+    const result = await fetch("https://api.resend.com/emails/batch", {
       method:"POST", body, signal:AbortSignal.timeout(10000),
       headers:{"Content-Type":"application/json",Authorization:"Bearer " + key,
         "Idempotency-Key":createHash("sha256").update(body).digest("hex")}
     })
-    if (!result.ok || !(await result.json()).id) return fail(502)
+    if (!result.ok) return fail(502)
+    const sent = (await result.json()).data
+    if (!Array.isArray(sent) || sent.length !== 2 || !sent.every(item => item?.id)) return fail(502)
     return Response.json({ok:true})
   } catch { return fail(502) }
 }

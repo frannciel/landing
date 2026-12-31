@@ -18,18 +18,38 @@ async function test(){
   Object.assign(process.env,{RESEND_API_KEY:"mock",FROM_EMAIL:"from@example.org",LEADS_EMAIL:"to@example.org"})
   global.fetch = async () => Response.json({error:"mock"},{status:422})
   assert.equal(await send(),502)
-  let key
-  global.fetch = async (_,options) => {
-    assert.equal(JSON.parse(options.body).to, "to@example.org")
-    assert.match(JSON.parse(options.body).text, /v1\.0 aceitos/)
-    const current = options.headers["Idempotency-Key"]
-    assert.ok(current)
-    if (key) assert.equal(current,key)
-    key=current
-    return Response.json({id:"mock"})
+  global.fetch = async () => Response.json({data:[{id:"internal"}]})
+  assert.equal(await send({}, "partial"),502)
+  const batches = []
+  global.fetch = async (url,options) => {
+    batches.push({url, key:options.headers["Idempotency-Key"], messages:JSON.parse(options.body)})
+    return Response.json({data:[{id:"internal"},{id:"confirmation"}]})
   }
-  assert.equal(await send(),200)
-  assert.equal(await send(),200)
+  const fields = {responsavel:"Ana <Silva>",empresa:"Lima & Filhos",dificuldade:"Relato privado"}
+  assert.equal(await send(fields),200)
+  assert.equal(await send(fields),200)
+  assert.equal(batches.length,2)
+  assert.equal(batches[0].url,"https://api.resend.com/emails/batch")
+  assert.ok(batches[0].key)
+  assert.equal(batches[0].key,batches[1].key)
+  assert.equal(batches[0].messages.length,2)
+  const [team, client] = batches[0].messages
+  assert.equal(team.to,"to@example.org")
+  assert.equal(team.reply_to,lead.email)
+  assert.match(team.text,/v1\.0 aceitos/)
+  assert.match(team.text,/Relato privado/)
+  assert.equal(client.to,lead.email)
+  assert.equal(client.reply_to,"gestao.maker.comercial@gmail.com")
+  assert.equal(client.subject,"Recebemos sua inscrição para o pré-lançamento do RecebeGov!")
+  assert.ok(client.text.includes(fields.responsavel) && client.text.includes(fields.empresa))
+  assert.match(client.html,/Ana &lt;Silva&gt;/)
+  assert.match(client.html,/Lima &amp; Filhos/)
+  for(const body of [client.text,client.html]){
+    assert.match(body,/acesso está em análise/)
+    assert.match(body,/fase beta/)
+    assert.doesNotMatch(body,/programa piloto|30 dias|Relato privado/i)
+    for(const value of [lead.cnpj,lead.whatsapp,team.to]) assert.ok(!body.includes(value))
+  }
   console.log("OK")
 }
 test().catch(e=>{console.error(e);process.exitCode=1})
